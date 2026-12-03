@@ -66,6 +66,8 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 3px;
 input[type=checkbox]{width:20px;height:20px}
 .row .m small.auto{color:var(--teal)}
 .mini{padding:4px 7px;font-size:.75rem}
+.sec{margin:14px 0 2px;font-weight:600;font-size:.82rem;color:var(--muted)}
+tr[data-m]{cursor:pointer}tr.selr td{background:var(--panel2)}tfoot td{border-bottom:0;font-weight:600}
 textarea{width:100%;height:70px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px;font:16px monospace;direction:ltr}
 </style>
 </head>
@@ -120,9 +122,13 @@ textarea{width:100%;height:70px;background:var(--panel2);color:var(--text);borde
 </section>
 
 <section id="t3" class="hide">
-  <div class="card"><h2>هذا الشهر</h2><div id="monthStats"></div></div>
+  <div class="card" data-open="1"><h2>اختيار الشهر</h2>
+    <div class="row"><button class="btn" id="mPrev">‹ السابق</button><select id="mSel" style="flex:1;width:auto;direction:rtl;text-align:center"></select><button class="btn" id="mNext">التالي ›</button></div>
+  </div>
+  <div class="card" data-open="1"><h2>تفاصيل الشهر</h2><div id="monthStats"></div></div>
+  <div class="card" data-open="1"><h2>مقارنة الأشهر</h2><table><thead><tr><th>الشهر</th><th>كم</th><th>رحلات</th><th>الأجور ₺</th><th>غاز / بنزين (كم)</th><th>تعبئات</th></tr></thead><tbody id="cmpBody"></tbody><tfoot id="cmpFoot"></tfoot></table><div class="note" style="margin-top:6px">اضغط على أي شهر لعرض تفاصيله ورحلاته. النسبة تحت الكيلومترات مقارنة بالشهر السابق.</div></div>
+  <div class="card" data-open="1"><h2>رحلات الشهر</h2><div class="note" id="tripsInfo"></div><div id="bulk" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div><table><tbody id="trips"></tbody></table></div>
   <div class="card"><h2>سجل الصيانة</h2><table><thead><tr><th>البند</th><th>التاريخ</th><th>الكم</th><th></th></tr></thead><tbody id="hist"></tbody></table><div id="histSum" class="note" style="margin-top:8px"></div></div>
-  <div class="card"><h2>آخر الرحلات</h2><table><tbody id="trips"></tbody></table></div>
 </section>
 
 <section id="t4" class="hide">
@@ -159,12 +165,13 @@ const ITEMS=[
 ['bat','البطارية',60000,48,3500,null]];
 const FIXED=[['ins','التأمين',30000],['mua','المعاينة (Muayene)',4000],['mtv','الضريبة (MTV)',10000],['road','المساعدة على الطريق (شهادة الفحص)',0]];
 const REPORT=['ABS: يوجد كود خطأ في فحص OBD','Airbag: يوجد كود خطأ (الأكياس نفسها سليمة)','الفرامل: تيل أمامي منتهٍ، ديسك أمامي مخروط، وفرامل اليد تحتاج ضبطاً','مقصات وروت وأكس وكاوتشوك: «deforme» (تآكل)','الناقل: يحتاج فحص سيرفس وكشف زيت','لا يوجد ستيبني، وفي شرخ بالستوب الأيسر، ولا توجد حماية سفلية للمحرك','نوع الوقود بالتقرير: بنزين 1368cc، يدوي. إذا ركّبت غاز فاختر LPG'];
-const def=()=>Object.assign(JSON.parse(JSON.stringify(SEED)),{fills:[]});
-const SEED={"odo":61379,"base":52772,"baseDate":"2026-04-21","fuel":"gas","prices":{"gas":50.79,"benzin":81.5,"diesel":101.6},"cons":10.67,"other":0.5,"work":30,"carVal":700000,"depr":8,"deprOn":true,"fines":3250,"items":{"oil":{"km":10000,"mon":12,"cost":1500,"lastKm":53000,"lastDate":"2026-04-21"},"oilf":{"km":10000,"mon":12,"cost":300,"lastKm":53000,"lastDate":"2026-04-21"},"airf":{"km":20000,"mon":24,"cost":350,"lastKm":53000,"lastDate":"2026-04-21"},"plug":{"km":20000,"mon":24,"cost":800,"lastKm":53000,"lastDate":"2026-04-21"},"cable":{"km":60000,"mon":0,"cost":1200,"lastKm":53000,"lastDate":"2026-04-21"},"fbrake":{"km":40000,"mon":0,"cost":1500,"lastKm":53000,"lastDate":"2026-04-21"},"rbrake":{"km":60000,"mon":0,"cost":1500,"lastKm":null,"lastDate":""},"shock":{"km":80000,"mon":0,"cost":5000,"lastKm":null,"lastDate":""},"pollen":{"km":15000,"mon":12,"cost":300,"lastKm":null,"lastDate":""},"gasf":{"km":15000,"mon":0,"cost":250,"lastKm":null,"lastDate":""},"fuelf":{"km":30000,"mon":0,"cost":400,"lastKm":null,"lastDate":""},"coolant":{"km":60000,"mon":36,"cost":500,"lastKm":null,"lastDate":""},"vbelt":{"km":60000,"mon":0,"cost":1000,"lastKm":null,"lastDate":""},"timing":{"km":90000,"mon":60,"cost":4500,"lastKm":null,"lastDate":""},"tires":{"km":50000,"mon":48,"cost":16000,"lastKm":null,"lastDate":"2022-06-01"},"bat":{"km":60000,"mon":48,"cost":3500,"lastKm":null,"lastDate":""}},"fixed":{"ins":{"cost":30000,"date":"2026-04-21"},"mua":{"cost":4000,"date":"2026-09-23"},"mtv":{"cost":10000,"date":"2026-07-31"},"road":{"cost":0,"date":"2027-04-21"}},"hist":[],"trips":[{"d":"2026-11-01","km":30,"cost":484,"l":3.201,"f":128},{"d":"2026-11-01","km":8,"cost":45,"l":0.8536,"f":34},{"d":"2026-11-01","km":8,"cost":45,"l":0.8536,"f":34},{"d":"2026-11-01","km":33,"cost":187,"l":3.5211,"f":141},{"d":"2026-11-02","km":9,"cost":365,"l":0.9603,"f":38},{"d":"2026-11-02","km":5,"cost":28,"l":0.5335,"f":21},{"d":"2026-11-05","km":87,"cost":906,"l":9.2829,"f":471},{"d":"2026-11-06","km":35,"cost":552,"l":3.7344999999999997,"f":190},{"d":"2026-11-06","km":29,"cost":197,"l":3.0943,"f":157},{"d":"2026-11-06","km":3,"cost":20,"l":0.3201,"f":16},{"d":"2026-11-07","km":30,"cost":518,"l":3.201,"f":163}]};
+const def=()=>JSON.parse(JSON.stringify(SEED));
+const SEED={"odo":62385,"base":52772,"baseDate":"2026-04-21","fuel":"gas","prices":{"gas":53,"benzin":69.4,"diesel":90},"cons":9.13,"other":0.5,"work":30,"carVal":700000,"depr":8,"deprOn":true,"fines":3250,"items":{"oil":{"km":10000,"mon":12,"cost":1500,"lastKm":53000,"lastDate":"2026-04-21"},"oilf":{"km":10000,"mon":12,"cost":300,"lastKm":53000,"lastDate":"2026-04-21"},"airf":{"km":20000,"mon":24,"cost":350,"lastKm":53000,"lastDate":"2026-04-21"},"plug":{"km":20000,"mon":24,"cost":800,"lastKm":53000,"lastDate":"2026-04-21"},"cable":{"km":60000,"mon":0,"cost":1200,"lastKm":53000,"lastDate":"2026-04-21"},"fbrake":{"km":40000,"mon":0,"cost":1500,"lastKm":53000,"lastDate":"2026-04-21"},"rbrake":{"km":60000,"mon":0,"cost":1500,"lastKm":null,"lastDate":""},"shock":{"km":80000,"mon":0,"cost":5000,"lastKm":null,"lastDate":""},"pollen":{"km":15000,"mon":12,"cost":300,"lastKm":null,"lastDate":""},"gasf":{"km":15000,"mon":0,"cost":250,"lastKm":null,"lastDate":""},"fuelf":{"km":30000,"mon":0,"cost":400,"lastKm":null,"lastDate":""},"coolant":{"km":60000,"mon":36,"cost":500,"lastKm":null,"lastDate":""},"vbelt":{"km":60000,"mon":0,"cost":1000,"lastKm":null,"lastDate":""},"timing":{"km":90000,"mon":60,"cost":4500,"lastKm":null,"lastDate":""},"tires":{"km":50000,"mon":48,"cost":16000,"lastKm":61549,"lastDate":"2026-11-15"},"bat":{"km":60000,"mon":48,"cost":3500,"lastKm":null,"lastDate":""}},"fixed":{"ins":{"cost":30000,"date":"2026-04-21"},"mua":{"cost":4000,"date":"2026-09-23"},"mtv":{"cost":10000,"date":"2026-07-31"},"road":{"cost":0,"date":"2027-04-21"}},"hist":[{"id":"tires","d":"2026-11-13","km":61484,"cost":16000,"pk":null,"pd":"2022-06-01"}],"trips":[{"d":"2026-11-01","km":30,"cost":484,"l":3.201,"f":128},{"d":"2026-11-01","km":8,"cost":45,"l":0.8536,"f":34},{"d":"2026-11-01","km":8,"cost":45,"l":0.8536,"f":34},{"d":"2026-11-01","km":33,"cost":187,"l":3.5211,"f":141},{"d":"2026-11-02","km":9,"cost":365,"l":0.9603,"f":38},{"d":"2026-11-02","km":5,"cost":28,"l":0.5335,"f":21},{"d":"2026-11-05","km":87,"cost":906,"l":9.2829,"f":471},{"d":"2026-11-06","km":35,"cost":552,"l":3.7344999999999997,"f":190},{"d":"2026-11-06","km":29,"cost":197,"l":3.0943,"f":157},{"d":"2026-11-06","km":3,"cost":20,"l":0.3201,"f":16},{"d":"2026-11-07","km":30,"cost":518,"l":3.201,"f":163},{"d":"2026-11-07","km":35,"cost":238,"l":3.7344999999999997,"f":190},{"d":"2026-11-11","km":14,"cost":408,"l":1.4938,"f":75},{"d":"2026-11-12","km":49,"cost":643,"l":5.228300000000001,"f":261},{"d":"2026-11-13","km":3,"cost":334,"l":0.3201,"f":16},{"d":"2026-11-13","km":4,"cost":27,"l":0.4268,"f":21},{"d":"2026-11-13","km":4,"cost":26,"l":0.4268,"f":21},{"d":"2026-11-15","km":30,"cost":510,"l":3.201,"f":154},{"d":"2026-11-15","km":31,"cost":202,"l":3.3076999999999996,"f":159},{"d":"2026-11-18","km":22,"cost":458,"l":2.3474,"f":113},{"d":"2026-11-18","km":8,"cost":52,"l":0.8536,"f":41},{"d":"2026-11-18","km":27,"cost":172,"l":2.8808999999999996,"f":134},{"d":"2026-11-18","km":18,"cost":121,"l":1.9206,"f":96},{"d":"2026-11-18","km":41,"cost":276,"l":4.3747,"f":219},{"d":"2026-11-18","km":4,"cost":27,"l":0.4268,"f":21},{"d":"2026-11-19","km":44,"cost":610,"l":4.6948,"f":235},{"d":"2026-11-19","km":16,"cost":108,"l":1.7072,"f":85},{"d":"2026-11-19","km":54,"cost":363,"l":5.761799999999999,"f":288},{"d":"2026-11-21","km":34,"cost":536,"l":3.6277999999999997,"f":175},{"d":"2026-11-21","km":3.5,"cost":23,"l":0.37345,"f":18},{"d":"2026-11-21","km":32,"cost":209,"l":3.4144,"f":165},{"d":"2026-11-22","km":5,"cost":352,"l":0.4565000000000001,"f":32},{"d":"2026-11-22","km":6,"cost":46,"l":0.5478000000000001,"f":38},{"d":"2026-11-23","km":13,"cost":389,"l":1.1869,"f":57},{"d":"2026-11-23","km":5,"cost":29,"l":0.4565000000000001,"f":22},{"d":"2026-11-24","km":34,"cost":511,"l":3.1042,"f":150},{"d":"2026-11-25","km":10,"cost":372,"l":0.9130000000000001,"f":44},{"d":"2026-11-28","km":63,"cost":678,"l":5.751900000000001,"f":277},{"d":"2026-11-28","km":30,"cost":174,"l":2.7390000000000003,"f":132},{"d":"2026-11-28","km":12,"cost":69,"l":1.0956000000000001,"f":53},{"d":"2026-11-28","km":42,"cost":243,"l":3.8346000000000005,"f":185},{"d":"2026-11-29","km":2,"cost":325,"l":0.1826,"f":9},{"d":"2026-12-02","km":22,"cost":451,"l":2.0086,"f":106},{"d":"2026-12-02","km":24,"cost":149,"l":2.1912000000000003,"f":116}],"fills":[{"d":"2026-11-02","odo":61192,"l":24.01,"p":38.2,"cost":917.1,"full":true,"fuel":"gas"},{"d":"2026-11-07","odo":61352,"l":14.11,"p":48.2,"cost":680.1,"full":true,"fuel":"gas"},{"d":"2026-11-18","odo":61604,"l":19.33,"p":46.59,"cost":900.58,"full":true,"fuel":"gas"},{"d":"2026-11-21","odo":61783,"l":20.54,"p":48.2,"cost":990.03,"full":true,"fuel":"gas"},{"d":"2026-11-28","odo":62016,"l":17.63,"p":48.2,"cost":849.77,"full":true,"fuel":"gas"},{"d":"2026-12-01","odo":62254,"l":17.19,"p":53,"cost":911.07,"full":true,"fuel":"gas"},{"d":"2026-12-01","odo":62339,"l":8.65,"p":53,"cost":458.45,"full":true,"fuel":"gas"}],"consB":7.5};
 let S;try{const raw=localStorage.getItem(KEY);S=Object.assign(def(),raw?JSON.parse(raw):SEED)}catch(e){S=Object.assign(def(),SEED)}
 if(!Array.isArray(S.fills))S.fills=[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
+const consOf=f=>f==='benzin'?(S.consB||7.5):S.cons;
 const days=d=>Math.round((new Date(d)-new Date(today()))/864e5);
 const FUELS={gas:'غاز LPG',benzin:'بنزين',diesel:'مازوت'};
 
@@ -175,7 +182,7 @@ function tab(i){TABS.forEach((_,k)=>{$('t'+k).classList.toggle('hide',k!==i);$('
 $('tabs').onclick=e=>{if(e.target.dataset.i)tab(+e.target.dataset.i)};
 
 /* costs */
-function perKmParts(){const p=S.prices[S.fuel]||0;const parts=[['الوقود',S.cons/100*p]];
+function perKmParts(){const p=S.prices[S.fuel]||0;const parts=[['الوقود',consOf(S.fuel)/100*p]];
  ITEMS.forEach(([id,l])=>{const it=S.items[id];if(it.km>0)parts.push([l,it.cost/it.km])});
  parts.push(['مصاريف صيانة أخرى',S.other]);return parts}
 function fixedDay(){const y=['ins','mua','mtv'].reduce((s,k)=>s+(+S.fixed[k].cost||0),0)+S.fines*4+(S.deprOn?S.carVal*S.depr/100:0);return y/((S.work||26)*12)}
@@ -185,12 +192,12 @@ function calc(){
  $('fare').textContent=fmt(fare);
  $('fareS').textContent=km>0?(fx?'تشمل حصة اليوم من التأمين والضريبة والمخالفات والاستهلاك ('+fmt(fx)+' ₺)':'الحصة الثابتة احتُسبت اليوم'):'أدخل كيلومترات الرحلة';
  $('perKm').innerHTML=parts.map(p=>`<div class="stat"><span>${p[0]}</span><span class="num">${p[1].toFixed(2)} ₺</span></div>`).join('')+`<div class="stat"><b>المجموع لكل كم</b><b class="num ok">${v.toFixed(2)} ₺</b></div><div class="stat"><span>الحصة الثابتة يومياً</span><span class="num">${fmt(fixedDay())} ₺</span></div>`;
- return{km,v,fx,fare,l:km*S.cons/100,f:km*S.cons/100*(S.prices[S.fuel]||0)}}
+ return{km,v,fx,fare,l:km*consOf(S.fuel)/100,f:km*consOf(S.fuel)/100*(S.prices[S.fuel]||0)}}
 function fuelUI(){$('fuelSeg').innerHTML=Object.entries(FUELS).map(([k,l])=>`<button data-f="${k}" class="${S.fuel===k?'on':''}">${l}</button>`).join('');$('price').value=S.prices[S.fuel];$('fuelHint').textContent='يُحفظ لكل نوع وقود، حدّثه عند تغيّر السعر'}
 $('fuelSeg').onclick=e=>{if(e.target.dataset.f){S.fuel=e.target.dataset.f;save();fuelUI();calc()}};
 $('price').oninput=()=>{S.prices[S.fuel]=parseFloat($('price').value)||0;save();calc()};
 $('km').oninput=calc;
-$('saveTrip').onclick=()=>{const c=calc();if(c.km<=0)return;S.trips.push({d:today(),km:c.km,cost:Math.round(c.fare),l:c.l,f:Math.round(c.f)});S.odo=(+S.odo||0)+c.km;$('km').value='';save();renderAll()};
+$('saveTrip').onclick=()=>{const c=calc();if(c.km<=0)return;S.trips.push({d:today(),km:c.km,cost:Math.round(c.fare),l:c.l,f:Math.round(c.f),fu:S.fuel,p:S.prices[S.fuel]||0});S.odo=(+S.odo||0)+c.km;$('km').value='';save();renderAll()};
 
 /* reminders */
 const YR=['ins','mua','mtv'],addYear=s=>{const d=new Date(s);d.setFullYear(d.getFullYear()+1);return d.toISOString().slice(0,10)};
@@ -215,20 +222,65 @@ $('remDate').onchange=e=>{const k=e.target.dataset.fd;if(k){S.fixed[k].date=e.ta
 $('odo').oninput=()=>{S.odo=parseFloat($('odo').value)||0;save();renderHead();renderRem()};
 
 /* log */
+const MN=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const mLabel=m=>MN[+m.slice(5,7)-1]+' '+m.slice(0,4);
+let selM=today().slice(0,7),pendDel=null;
+const FK=['gas','benzin','diesel','none'],FN=Object.assign({none:'غير محدد'},FUELS),fk=x=>x.fu||'none';
+function months(){const s=new Set([today().slice(0,7)]);S.trips.forEach(x=>s.add(x.d.slice(0,7)));S.fills.forEach(x=>s.add(x.d.slice(0,7)));return[...s].sort()}
+function agg(m){const t=S.trips.filter(x=>x.d.startsWith(m)),f=S.fills.filter(x=>x.d.startsWith(m)),a={t,f,km:0,cost:0,l:0,n:t.length,days:new Set(),by:{},fl:0,fc:0,fby:{}};
+ t.forEach(x=>{a.km+=x.km;a.cost+=x.cost;a.l+=x.l||0;a.days.add(x.d);const k=fk(x),b=a.by[k]||(a.by[k]={km:0,n:0,l:0,f:0});b.km+=x.km;b.n++;b.l+=x.l||0;b.f+=x.f||0});
+ f.forEach(x=>{a.fl+=x.l;a.fc+=x.cost;const b=a.fby[x.fuel]||(a.fby[x.fuel]={n:0,l:0,c:0});b.n++;b.l+=x.l;b.c+=x.cost});return a}
+function avgFill(k){const f=S.fills.filter(x=>k==='none'||x.fuel===k);return f.length?f.reduce((s,x)=>s+x.l,0)/f.length:null}
+function setFu(x,fu){const old=x.f||0;if(!fu){delete x.fu;return}x.fu=fu;x.p=S.prices[fu]||0;x.l=x.km*consOf(fu)/100;x.f=Math.round(x.l*x.p);x.cost=Math.max(0,Math.round(x.cost-old+x.f))}
 function renderLog(){
- const m=today().slice(0,7),t=S.trips.filter(x=>x.d.startsWith(m)),sum=k=>t.reduce((s,x)=>s+(x[k]||0),0),fm=S.fills.filter(x=>x.d.startsWith(m)),fmL=fm.reduce((s,x)=>s+x.l,0),fmC=fm.reduce((s,x)=>s+x.cost,0);
- $('monthStats').innerHTML=[['المسافة',fmt(sum('km'))+' كم'],['الوقود',sum('l').toFixed(1)+' ل · '+fmt(sum('f'))+' ₺'],['تعبئات الشهر (فعلي)',fm.length?fm.length+' · '+fmL.toFixed(1)+' ل · '+fmt(fmC)+' ₺':'لا توجد'],['إجمالي الأجور',fmt(sum('cost'))+' ₺'],['متوسط التكلفة/كم',sum('km')?(sum('cost')/sum('km')).toFixed(2)+' ₺':'0']].map(r=>`<div class="stat"><span>${r[0]}</span><b class="num">${r[1]}</b></div>`).join('');
+ const ms=months(),cur=today().slice(0,7);
+ if(selM!=='all'&&!ms.includes(selM))selM=cur;
+ $('mSel').innerHTML='<option value="all">كل الفترة</option>'+ms.slice().reverse().map(x=>`<option value="${x}">${mLabel(x)}${x===cur?' (الحالي)':''}</option>`).join('');
+ $('mSel').value=selM;
+ const m=selM==='all'?'':selM,a=agg(m),dom=+today().slice(8,10),isCur=m===cur,ks=FK.filter(k=>a.by[k]);
+ const row=(l,v,c)=>`<div class="stat"><span>${l}</span><b class="num ${c||''}">${v}</b></div>`,sec=t=>`<div class="sec">${t}</div>`;
+ let h=row('المسافة',fmt(a.km)+' كم')+row('الرحلات',a.n+' رحلة · '+a.days.size+' يوم')+row('إجمالي الأجور',fmt(a.cost)+' ₺')+row('متوسط التكلفة/كم',a.km?(a.cost/a.km).toFixed(2)+' ₺':'0')+row('متوسط كم باليوم',a.days.size?fmt(a.km/a.days.size)+' كم':'0');
+ if(ks.length){h+=sec('الرحلات حسب نوع الوقود');
+  ks.forEach(k=>{const b=a.by[k];h+=row(FN[k],`${fmt(b.km)} كم · ${b.n} رحلة · ${b.l.toFixed(1)} ل · ${fmt(b.f)} ₺`,k==='none'?'warn':'')});
+  if(a.by.none)h+='<div class="note">فيه رحلات بدون نوع وقود، حدّد نوعها من القائمة في «رحلات الشهر».</div>'}
+ h+=sec('التعبئات الفعلية');
+ h+=a.f.length?row('الإجمالي',`${a.f.length} · ${a.fl.toFixed(1)} ل · ${fmt(a.fc)} ₺`)+Object.keys(a.fby).map(k=>{const b=a.fby[k];return row(FN[k],`${b.n} · ${b.l.toFixed(1)} ل · ${fmt(b.c)} ₺`)}).join(''):'<div class="note">لا توجد تعبئات مسجّلة بهذه الفترة.</div>';
+ if(m&&a.l>0){const dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),fac=isCur?dim/Math.max(1,dom):1;
+  h+=sec(isCur?'المتوقع لنهاية الشهر':'احتياج الشهر من الوقود');
+  if(isCur)h+=row('المسافة المتوقعة',fmt(a.km*fac)+' كم');
+  let tf=0,any=false;
+  ks.forEach(k=>{const L=a.by[k].l*fac,av=avgFill(k);if(av){tf+=L/av;any=true}h+=row(FN[k],fmt(L)+' ل'+(av?' ≈ '+(L/av).toFixed(1)+' تعبئة':''))});
+  if(any)h+=row('عدد التعبئات المطلوب','≈ '+tf.toFixed(1),'ok');
+  h+='<div class="note">اللترات من الرحلات المسجّلة، وعدد التعبئات = اللترات ÷ متوسط حجم تعبئاتك السابقة لنفس الوقود.</div>'}
+ $('monthStats').innerHTML=h;
+ const gb=z=>`${fmt(z.by.gas?z.by.gas.km:0)} / ${fmt(z.by.benzin?z.by.benzin.km:0)}`+(z.by.none?`<small class="warn" style="display:block">+${fmt(z.by.none.km)} ؟</small>`:'');
+ const R=ms.map(x=>agg(x));
+ $('cmpBody').innerHTML=ms.map((x,i)=>({x,z:R[i],d:i&&R[i-1].km>0?(R[i].km/R[i-1].km-1)*100:null})).reverse().map(({x,z,d})=>`<tr data-m="${x}" class="${x===selM?'selr':''}"><td>${MN[+x.slice(5,7)-1]}<small class="mut" style="display:block">${x.slice(0,4)}${x===cur?' · جارٍ':''}</small></td><td class="num">${fmt(z.km)}${d!=null?`<small class="mut" style="display:block">${d>0?'+':''}${d.toFixed(0)}%</small>`:''}</td><td class="num">${z.n}</td><td class="num">${fmt(z.cost)}</td><td class="num">${gb(z)}</td><td class="num">${z.f.length} · ${fmt(z.fc)}</td></tr>`).join('');
+ const T=agg('');
+ $('cmpFoot').innerHTML=`<tr><td><b>المجموع</b></td><td class="num"><b>${fmt(T.km)}</b></td><td class="num">${T.n}</td><td class="num">${fmt(T.cost)}</td><td class="num">${gb(T)}</td><td class="num">${T.f.length} · ${fmt(T.fc)}</td></tr>`;
+ const tl=S.trips.map((x,i)=>[x,i]).filter(p=>p[0].d.startsWith(m)).sort((p,q)=>q[0].d.localeCompare(p[0].d)||q[1]-p[1]);
+ $('tripsInfo').textContent=tl.length?`${tl.length} رحلة · ${fmt(a.km)} كم (كل الرحلات محفوظة، بدون حدّ)`:'';
+ $('bulk').innerHTML=a.by.none?'<button class="btn" data-bulk="gas">كل غير المحدد ← غاز</button><button class="btn" data-bulk="benzin">كل غير المحدد ← بنزين</button>':'';
+ $('trips').innerHTML=tl.map(([x,i])=>`<tr><td class="num">${m?x.d.slice(5):x.d.slice(2)}</td><td class="num">${fmt(x.km)} كم</td><td class="num">${fmt(x.cost)} ₺</td><td><select data-tf="${i}" style="width:auto;padding:4px 6px;font-size:.78rem;direction:rtl">${['','gas','benzin'].concat(x.fu==='diesel'?['diesel']:[]).map(k=>`<option value="${k}"${(x.fu||'')===k?' selected':''}>${k?FUELS[k]:'غير محدد'}</option>`).join('')}</select></td><td><button class="btn mini" data-td="${i}">${pendDel===i?'تأكيد؟':'حذف'}</button></td></tr>`).join('')||'<tr><td class="mut">لا توجد رحلات بهذه الفترة.</td></tr>';
  const name=Object.fromEntries(ITEMS.map(i=>[i[0],i[1]]));
  $('hist').innerHTML=S.hist.length?S.hist.slice().reverse().map(h=>{const i=S.hist.indexOf(h);return`<tr><td>${name[h.id]}</td><td class="num">${h.d}</td><td class="num">${fmt(h.km)}</td><td><button class="btn" data-hd="${i}">حذف</button></td></tr>`}).join(''):'<tr><td colspan="4" class="mut">لا يوجد سجل بعد. اضغط «تم التبديل» في تبويب الصيانة.</td></tr>';
  $('histSum').textContent=S.hist.length?'مجموع المصروف على الصيانة المسجّلة: '+fmt(S.hist.reduce((s,h)=>s+h.cost,0))+' ₺':'';
- $('trips').innerHTML=S.trips.slice(-10).reverse().map(x=>{const i=S.trips.indexOf(x);return`<tr><td class="num">${x.d}</td><td class="num">${fmt(x.km)} كم</td><td class="num">${fmt(x.cost)} ₺</td><td><button class="btn" data-td="${i}">حذف</button></td></tr>`}).join('')||'<tr><td class="mut">لا توجد رحلات محفوظة.</td></tr>'}
+}
+function stepM(d){const ms=months();if(selM==='all')selM=ms[ms.length-1];else{const i=ms.indexOf(selM)+d;if(i>=0&&i<ms.length)selM=ms[i]}renderLog()}
+$('mSel').onchange=()=>{selM=$('mSel').value;renderLog()};
+$('mPrev').onclick=()=>stepM(-1);$('mNext').onclick=()=>stepM(1);
+$('cmpBody').onclick=e=>{const r=e.target.closest('tr');if(r&&r.dataset.m){selM=r.dataset.m;renderLog()}};
 $('hist').onclick=e=>{const i=e.target.dataset.hd;if(i==null)return;S.hist.splice(+i,1);save();renderAll()};
-$('trips').onclick=e=>{const i=e.target.dataset.td;if(i==null)return;const x=S.trips[+i];S.odo=Math.max(0,S.odo-x.km);S.trips.splice(+i,1);save();renderAll()};
+$('trips').onclick=e=>{const i=e.target.dataset.td;if(i==null)return;const n=+i;
+ if(pendDel!==n){pendDel=n;renderLog();setTimeout(()=>{if(pendDel===n){pendDel=null;renderLog()}},3000);return}
+ const x=S.trips[n];pendDel=null;S.odo=Math.max(0,S.odo-x.km);S.trips.splice(n,1);save();renderAll()};
+$('trips').onchange=e=>{const i=e.target.dataset.tf;if(i==null)return;setFu(S.trips[+i],e.target.value);save();renderAll()};
+$('bulk').onclick=e=>{const f=e.target.dataset.bulk;if(!f)return;const m=selM==='all'?'':selM;S.trips.forEach(x=>{if(x.d.startsWith(m)&&!x.fu)setFu(x,f)});save();renderAll()};
 
 /* settings */
-const GEN=[['cons','الاستهلاك (ل/100كم)',.01],['other','مصاريف صيانة أخرى (₺/كم)',.1],['work','أيام العمل بالشهر',1],['carVal','قيمة السيارة (₺)',1000],['depr','انخفاض القيمة سنوياً (%)',.5],['fines','المخالفات كل 3 أشهر (₺)',50],['base','عدّاد يوم الاستلام (كم)',1]];
+const GEN=[['cons','استهلاك الغاز (ل/100كم)',.01],['consB','استهلاك البنزين (ل/100كم)',.01],['other','مصاريف صيانة أخرى (₺/كم)',.1],['work','أيام العمل بالشهر',1],['carVal','قيمة السيارة (₺)',1000],['depr','انخفاض القيمة سنوياً (%)',.5],['fines','المخالفات كل 3 أشهر (₺)',50],['base','عدّاد يوم الاستلام (كم)',1]];
 function renderSet(){
- $('gen').innerHTML=GEN.map(([k,l,s])=>`<div class="row"><div class="m">${l}</div><input type="number" step="${s}" data-g="${k}" value="${S[k]}"></div>`).join('')+`<div class="row"><div class="m">احتساب انخفاض القيمة بالأجرة</div><input type="checkbox" id="deprOn" style="width:20px;height:20px" ${S.deprOn?'checked':''}></div>`+FIXED.slice(0,3).map(([k,l])=>`<div class="row"><div class="m">${l} (₺ سنوياً)</div><input type="number" data-fc="${k}" value="${S.fixed[k].cost}"></div>`).join('');
+ $('gen').innerHTML=GEN.map(([k,l,s])=>`<div class="row"><div class="m">${l}</div><input type="number" step="${s}" data-g="${k}" value="${S[k]??(k==='consB'?7.5:'')}"></div>`).join('')+`<div class="row"><div class="m">احتساب انخفاض القيمة بالأجرة</div><input type="checkbox" id="deprOn" style="width:20px;height:20px" ${S.deprOn?'checked':''}></div>`+FIXED.slice(0,3).map(([k,l])=>`<div class="row"><div class="m">${l} (₺ سنوياً)</div><input type="number" data-fc="${k}" value="${S.fixed[k].cost}"></div>`).join('');
  $('itemSet').innerHTML=`<table><thead><tr><th>البند</th><th>₺</th><th>كم</th><th>شهر</th></tr></thead><tbody>${ITEMS.map(([id,l])=>{const it=S.items[id];return`<tr><td>${l}</td>${['cost','km','mon'].map(f=>`<td><input type="number" style="width:100%;max-width:64px;min-width:0;padding:5px" data-i="${id}" data-f="${f}" value="${it[f]}"></td>`).join('')}</tr>`}).join('')}</tbody></table>`;
  $('rep').innerHTML=REPORT.map(r=>'• '+r).join('<br>');
  $('bk').value=JSON.stringify(S)}
@@ -279,13 +331,13 @@ function renderFillPrev(){
  if(!(v.odo>0))h.push(row('تنبيه','أدخل قراءة العدّاد','warn'));
  else if(S.fills.some(x=>x.odo>v.odo))h.push(row('تنبيه','العدّاد أقل من تعبئة سابقة، تأكد من القراءة','warn'));
  if(o.gap!=null)h.push(row('المسافة منذ آخر تعبئة ('+FUELS[v.fuel]+')',fmt(o.gap)+' كم'));
- if(o.cons!=null){const d=(o.cons/S.cons-1)*100;
+ if(o.cons!=null){const d=(o.cons/consOf(v.fuel)-1)*100;
   h.push(row('الاستهلاك الفعلي',o.cons.toFixed(2)+' ل/100كم'));
-  h.push(row('مقارنة بالمعتمد ('+S.cons+')',(d>0?'+':'')+d.toFixed(0)+'%',d>10?'bad':d<-5?'ok':''));
+  h.push(row('مقارنة بالمعتمد ('+consOf(v.fuel)+')',(d>0?'+':'')+d.toFixed(0)+'%',d>10?'bad':d<-5?'ok':''));
   h.push(row('تكلفة الكم (وقود فقط)',o.cpk.toFixed(2)+' ₺'))}
  else h.push(row('الاستهلاك',v.full?'نقطة البداية، يظهر من التعبئة الكاملة التالية':'تعبئة جزئية، تُحسب مع التالية الكاملة','mut'));
  if(o.prevP>0){const d=(v.cost/v.l/o.prevP-1)*100;h.push(row('تغيّر السعر عن آخر تعبئة',(d>0?'+':'')+d.toFixed(1)+'%',d>0?'warn':'ok'))}
- const ref=measured(v.fuel)||S.cons;if(ref>0)h.push(row('المدى التقريبي بهذه الكمية',fmt(v.l/ref*100)+' كم'));
+ const ref=measured(v.fuel)||consOf(v.fuel);if(ref>0)h.push(row('المدى التقريبي بهذه الكمية',fmt(v.l/ref*100)+' كم'));
  box.innerHTML=h.join('')}
 $('fillSeg').onclick=e=>{const f=e.target.dataset.ff;if(!f)return;fillFuel=f;$('fP').value=S.prices[f]||'';
  const l=fv('fL'),c=fv('fC');ed=l>0?['l','p']:c>0?['c','p']:['p'];fillSeg();fillCompute()};
@@ -314,11 +366,11 @@ function renderFuel(){
     (last?`<div class="stat"><span>آخر استهلاك</span><b class="num">${last.cons.toFixed(2)} ل/100كم</b></div>`:'')+
     (km>0?`<div class="stat"><span>تكلفة الكم الفعلية (وقود)</span><b class="num">${(ic/km).toFixed(2)} ₺</b></div><div class="stat"><span>المسافة المحسوبة</span><b class="num">${fmt(km)} كم</b></div>`:'')+
     `<div class="stat"><span>متوسط سعر اللتر</span><b class="num">${avgP.toFixed(2)} ₺</b></div>`+
-    (k===S.fuel&&km>0?`<div class="row"><div class="m"><small>المعتمد حالياً في حساب الأجرة: <span class="num">${S.cons}</span> ل/100كم</small></div><button class="btn" data-apply="${r2(il/km*100)}">اعتمد المتوسط</button></div>`:'')});
+    (k===S.fuel&&km>0?`<div class="row"><div class="m"><small>المعتمد حالياً في حساب الأجرة: <span class="num">${consOf(k)}</span> ل/100كم</small></div><button class="btn" data-af="${k}" data-apply="${r2(il/km*100)}">اعتمد المتوسط</button></div>`:'')});
  }
  $('fuelStats').innerHTML=h;
  $('fuelHist').innerHTML=res.list.slice().reverse().map(o=>`<tr><td class="num">${o.d.slice(2)}<small class="mut" style="display:block">${FUELS[o.fuel]}${o.full?'':' · جزئية'}</small></td><td class="num">${fmt(o.odo)}</td><td class="num">${o.l.toFixed(1)}</td><td class="num">${fmt(o.cost)}</td><td class="num">${o.cons!=null?o.cons.toFixed(1):'–'}</td><td><button class="btn mini" data-fd="${o.i}">حذف</button></td></tr>`).join('')||'<tr><td colspan="6" class="mut">لا توجد تعبئات.</td></tr>'}
-$('fuelStats').onclick=e=>{const a=e.target.dataset.apply;if(!a)return;S.cons=+a;save();$('fuelMsg').textContent='تم اعتماد '+a+' ل/100كم في حساب الأجرة.';$('fuelMsg').className='note ok';renderAll()};
+$('fuelStats').onclick=e=>{const a=e.target.dataset.apply;if(!a)return;if(e.target.dataset.af==='benzin')S.consB=+a;else S.cons=+a;save();$('fuelMsg').textContent='تم اعتماد '+a+' ل/100كم في حساب الأجرة.';$('fuelMsg').className='note ok';renderAll()};
 $('fuelHist').onclick=e=>{const i=e.target.dataset.fd;if(i==null)return;S.fills.splice(+i,1);save();renderAll()};
 fillFuel=S.fuel;$('fP').value=S.prices[fillFuel]||'';fuelUI();renderAll();tab(0);
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{});
